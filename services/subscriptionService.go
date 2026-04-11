@@ -2,9 +2,7 @@ package services
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
-	"fmt"
+	"math/rand"
 	"repoparser/data"
 	"repoparser/domain"
 )
@@ -14,19 +12,22 @@ type SubscriptionService interface {
 }
 
 type subscriptionService struct {
-	subscriptionRepo data.SubscriptionRepository
-	githubRepoRepo   data.GithubRepoRepository
-	githubApiService GithubApiService
+	subscriptionRepo                 data.SubscriptionRepository
+	githubRepoRepo                   data.GithubRepoRepository
+	githubApiService                 GithubApiService
+	subscriptionVerificationNotifier Notifier
 }
 
 func NewSubscriptionService(
 	subscriptionRepo data.SubscriptionRepository,
 	githubRepoRepo data.GithubRepoRepository,
-	githubApiService GithubApiService) SubscriptionService {
+	githubApiService GithubApiService,
+	subscriptionVerificationNotifier Notifier) SubscriptionService {
 	return &subscriptionService{
-		subscriptionRepo: subscriptionRepo,
-		githubRepoRepo:   githubRepoRepo,
-		githubApiService: githubApiService,
+		subscriptionRepo:                 subscriptionRepo,
+		githubRepoRepo:                   githubRepoRepo,
+		githubApiService:                 githubApiService,
+		subscriptionVerificationNotifier: subscriptionVerificationNotifier,
 	}
 }
 
@@ -53,10 +54,7 @@ func (service *subscriptionService) Subscribe(ctx context.Context, subscriptionR
 		}
 	}
 
-	confirmationToken, err := generateConfirmationToken()
-	if err != nil {
-		return err
-	}
+	confirmationToken := generateConfirmationToken()
 
 	err = service.subscriptionRepo.AddSubscription(ctx, subscriptionRequestModel.Email, confirmationToken, subscriptionRequestModel.Repo, latestReleaseTag)
 	if err != nil {
@@ -66,11 +64,13 @@ func (service *subscriptionService) Subscribe(ctx context.Context, subscriptionR
 	return nil
 }
 
-func generateConfirmationToken() (token string, err error) {
-	bytes := make([]byte, 64)
-	if _, err := rand.Read(bytes); err != nil {
-		return "", fmt.Errorf("error when generating confirmation token")
+func generateConfirmationToken() string {
+	const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	const tokenLength = 10
+	bytes := make([]byte, tokenLength)
+	for i := range bytes {
+		bytes[i] = charset[rand.Intn(len(charset))]
 	}
 
-	return hex.EncodeToString(bytes), nil
+	return string(bytes)
 }

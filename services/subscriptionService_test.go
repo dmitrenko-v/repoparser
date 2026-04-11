@@ -45,7 +45,7 @@ func (mockRepo *mockGithubRepoRepo) GithubRepoExists(ctx context.Context, repoId
 
 type mockGithubApiService struct{}
 
-func (service *mockGithubApiService) GetLatestReleaseTag(ctx context.Context, repo string) (tag string, err error) {
+func (mockService *mockGithubApiService) GetLatestReleaseTag(ctx context.Context, repo string) (tag string, err error) {
 	if repo == notExistingInGithubRepo {
 		return "", domain.NewDomainError(domain.GithubRepoDoesNotExist, "This github repo does not exist")
 	}
@@ -57,8 +57,22 @@ func (service *mockGithubApiService) GetLatestReleaseTag(ctx context.Context, re
 	return mockTag, nil
 }
 
+type mockNotifier struct{}
+
+// its important to check that subscribe method errors if confirmation email cannot be sent
+// so we need to mock error scenario
+const errorRecepient = "errorrecepient@email.com"
+
+func (mockNotifier *mockNotifier) SendNotificaiton(recepient string, notification string) error {
+	if recepient == errorRecepient {
+		return errors.New("Mock notify error")
+	}
+
+	return nil
+}
+
 func NewMockSubscriptionService() SubscriptionService {
-	return NewSubscriptionService(&mockSusbcriptionRepo{}, &mockGithubRepoRepo{}, &mockGithubApiService{})
+	return NewSubscriptionService(&mockSusbcriptionRepo{}, &mockGithubRepoRepo{}, &mockGithubApiService{}, &mockNotifier{})
 }
 
 func TestSubscribeSubscriptionExists(t *testing.T) {
@@ -96,7 +110,18 @@ func TestSubscribeRepoExistsInDb(t *testing.T) {
 	}
 }
 
-func TestSubscribeSuccessValues(t *testing.T) {
+func TestSubscribeGithubRepoNoReleases(t *testing.T) {
+	subscriptionService := NewMockSubscriptionService()
+	subscribtionReqModel := &domain.SubscriptionRequestModel{Email: mockSucessEmail, Repo: repoWithoutReleases}
+
+	err := subscriptionService.Subscribe(context.Background(), subscribtionReqModel)
+
+	if err != nil {
+		t.Errorf("Expected success, got: %v", err)
+	}
+}
+
+func TestSubscribeGithubRepoHasReleases(t *testing.T) {
 	subscriptionService := NewMockSubscriptionService()
 	subscribtionReqModel := &domain.SubscriptionRequestModel{Email: mockSucessEmail, Repo: mockSuccessNotExistingInDbRepo}
 

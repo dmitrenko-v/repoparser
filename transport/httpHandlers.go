@@ -53,7 +53,7 @@ func MakeSubscriptionHttpHandler(subscriptionService services.SubscriptionServic
 func mapDomainErrorToHttpError(domainErrType domain.ErrorType) int {
 	switch domainErrType {
 	case domain.SubscribtionExistsError:
-		return http.StatusBadRequest
+		return http.StatusConflict
 	case domain.GithubRepoDoesNotExist:
 		return http.StatusNotFound
 	default:
