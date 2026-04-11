@@ -1,0 +1,19 @@
+CREATE TABLE subscriber (
+	id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+	email VARCHAR(255) NOT NULL UNIQUE,
+	token VARCHAR(255) NOT NULL,
+	email_confirmed BOOLEAN NOT NULL DEFAULT(false)
+);
+
+CREATE TABLE github_repo (
+	id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+	repo_identifier VARCHAR(255) NOT NULL UNIQUE, 
+	last_seen_tag VARCHAR(20)
+);
+
+CREATE TABLE subscription (
+	id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+	github_repo_id INT NOT NULL REFERENCES github_repo(id) ON DELETE CASCADE,
+	subscriber_id INT NOT NULL REFERENCES subscriber(id) ON DELETE CASCADE,
+	UNIQUE(github_repo_id, subscriber_id)
+);
