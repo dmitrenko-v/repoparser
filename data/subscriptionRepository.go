@@ -2,7 +2,9 @@ package data
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
+	"log"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -27,7 +29,7 @@ func (repo *subscriptionRepository) SubscriptionExists(ctx context.Context, emai
 								  AND github_repo_id = (SELECT id FROM github_repo WHERE repo_identifier = $2))`, email, githubRepo)
 	err = row.Scan(&exists)
 	if err != nil {
-		return false, fmt.Errorf("ERROR: Error occured while checking if subscription exists: %w", err)
+		return false, fmt.Errorf("error occured while checking if subscription exists: %w", err)
 	}
 
 	return exists, nil
@@ -36,9 +38,13 @@ func (repo *subscriptionRepository) SubscriptionExists(ctx context.Context, emai
 func (repo *subscriptionRepository) AddSubscription(ctx context.Context, email string, subscriberToken string, githubRepo string, githubRepoLastSeenTag string) error {
 	tx, err := repo.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
-		return fmt.Errorf("Failed to start db transaction for adding subscription")
+		return fmt.Errorf("failed to start db transaction for adding subscription")
 	}
-	defer tx.Rollback(ctx)
+	defer func() {
+		if err := tx.Rollback(ctx); err != nil && err != sql.ErrTxDone {
+			log.Println("error while rolling back transaction: ", err)
+		}
+	}()
 
 	insertSusbcriberQuery := `
 	WITH existing AS (
@@ -99,11 +105,11 @@ func (repo *subscriptionRepository) AddSubscription(ctx context.Context, email s
 
 	_, err = tx.Exec(ctx, insertSubscriptionQuery, githubRepoId, subsciberId)
 	if err != nil {
-		return fmt.Errorf("Error inserting subscription: %w ", err)
+		return fmt.Errorf("error inserting subscription: %w ", err)
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("Error commiting add subscription transaction")
+		return fmt.Errorf("error commiting add subscription transaction")
 	}
 
 	return nil

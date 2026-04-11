@@ -69,7 +69,7 @@ func (service *subscriptionService) Subscribe(ctx context.Context, subscriptionR
 func generateConfirmationToken() (token string, err error) {
 	bytes := make([]byte, 64)
 	if _, err := rand.Read(bytes); err != nil {
-		return "", fmt.Errorf("Error when generating confirmation token")
+		return "", fmt.Errorf("error when generating confirmation token")
 	}
 
 	return hex.EncodeToString(bytes), nil

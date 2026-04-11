@@ -23,7 +23,7 @@ func (repo *githubRepoRepository) GithubRepoExists(ctx context.Context, repoIden
 	row := repo.db.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM github_repo WHERE repo_identifier = $1)", repoIdentifier)
 	err = row.Scan(&exists)
 	if err != nil {
-		return false, fmt.Errorf("Error occured while checking github repo existnese: %w", err)
+		return false, fmt.Errorf("error occured while checking github repo existnese: %w", err)
 	}
 
 	return exists, nil

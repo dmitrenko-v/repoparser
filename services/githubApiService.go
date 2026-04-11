@@ -25,7 +25,7 @@ func (service *githubApiService) GetLatestReleaseTag(ctx context.Context, repo s
 
 	resp, err := service.httpClient.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("Failed to make http request to get repo releases: %w", err)
+		return "", fmt.Errorf("failed to make http request to get repo releases: %w", err)
 	}
 
 	if resp.StatusCode == http.StatusNotFound {
@@ -36,10 +36,10 @@ func (service *githubApiService) GetLatestReleaseTag(ctx context.Context, repo s
 	} else if resp.StatusCode != http.StatusOK {
 		dump, err := httputil.DumpResponse(resp, true)
 		if err != nil {
-			return "", fmt.Errorf("Failed to dump error resposne from github api: %w", err)
+			return "", fmt.Errorf("failed to dump error resposne from github api: %w", err)
 		}
 
-		return "", fmt.Errorf("Unexpected error response from github api: %s", dump)
+		return "", fmt.Errorf("unexpected error response from github api: %s", dump)
 	}
 
 	dump, _ := httputil.DumpResponse(resp, true)
@@ -47,13 +47,13 @@ func (service *githubApiService) GetLatestReleaseTag(ctx context.Context, repo s
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return "", fmt.Errorf("Error reading github response body into memory: %w", err)
+		return "", fmt.Errorf("error reading github response body into memory: %w", err)
 	}
 
 	var releases []githubRelease
 	err = json.Unmarshal(respBody, &releases)
 	if err != nil {
-		return "", fmt.Errorf("Error unmarshalling releases: %w", err)
+		return "", fmt.Errorf("error unmarshalling releases: %w", err)
 	}
 
 	if len(releases) == 0 {
@@ -73,7 +73,7 @@ func buildGithubApiHttpRequest(ctx context.Context, method string, path string, 
 
 	req, err = http.NewRequestWithContext(ctx, method, fmt.Sprintf("%s%s", githubApiBaseUrl, path), body)
 	if err != nil {
-		return nil, fmt.Errorf("Error occured while building http request for github api: %w", err)
+		return nil, fmt.Errorf("error occured while building http request for github api: %w", err)
 	}
 
 	req.Header.Add(githubApiVersionHeader, githubApiVersion)
@@ -95,8 +95,4 @@ func NewGithubApiService() GithubApiService {
 
 type githubRelease struct {
 	Tag string `json:"name"`
-}
-
-func (service *githubApiService) isGithubApiLocked() {
-
 }
