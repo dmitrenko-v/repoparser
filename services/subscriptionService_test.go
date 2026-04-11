@@ -10,12 +10,14 @@ import (
 type mockSusbcriptionRepo struct{}
 
 const (
-	existingSubscirpitionEmail = "email@email.com"
-	existingSubscriptionRepo   = "owner/repo"
-	existingInDbRepo           = "existing/repo"
-	notExistingInGithubRepo    = "notexisting/repo"
-	repoWithoutReleases        = "noreleases/repo"
-	mockTag                    = "v1.0.0"
+	existingSubscirpitionEmail     = "email@email.com"
+	existingSubscriptionRepo       = "owner/repo"
+	existingInDbRepo               = "existing/repo"
+	notExistingInGithubRepo        = "notexisting/repo"
+	repoWithoutReleases            = "noreleases/repo"
+	mockTag                        = "v1.0.0"
+	mockSucessEmail                = "success@email.com"
+	mockSuccessNotExistingInDbRepo = "success/repo"
 )
 
 func (mockRepo *mockSusbcriptionRepo) SubscriptionExists(ctx context.Context, email string, githubRepo string) (exists bool, err error) {
@@ -67,6 +69,40 @@ func TestSubscribeSubscriptionExists(t *testing.T) {
 
 	var targetErr *domain.DomainError
 	if !errors.As(err, &targetErr) || targetErr.ErrorType != domain.SubscribtionExistsError {
-		t.Errorf("Expcted subscription exists error, got: %v", err)
+		t.Errorf("Expected subscription exists error, got: %v", err)
+	}
+}
+
+func TestSubscribeRepoDoesNotExistOnGithub(t *testing.T) {
+	subscriptionService := NewMockSubscriptionService()
+	subscribtionReqModel := &domain.SubscriptionRequestModel{Email: mockSucessEmail, Repo: notExistingInGithubRepo}
+
+	err := subscriptionService.Subscribe(context.Background(), subscribtionReqModel)
+
+	var targetErr *domain.DomainError
+	if !errors.As(err, &targetErr) || targetErr.ErrorType != domain.GithubRepoDoesNotExist {
+		t.Errorf("Expected github repo does not exist error, got: %v", err)
+	}
+}
+
+func TestSubscribeRepoExistsInDb(t *testing.T) {
+	subscriptionService := NewMockSubscriptionService()
+	subscribtionReqModel := &domain.SubscriptionRequestModel{Email: mockSucessEmail, Repo: existingInDbRepo}
+
+	err := subscriptionService.Subscribe(context.Background(), subscribtionReqModel)
+
+	if err != nil {
+		t.Errorf("Expected success, got: %v", err)
+	}
+}
+
+func TestSubscribeSuccessValues(t *testing.T) {
+	subscriptionService := NewMockSubscriptionService()
+	subscribtionReqModel := &domain.SubscriptionRequestModel{Email: mockSucessEmail, Repo: mockSuccessNotExistingInDbRepo}
+
+	err := subscriptionService.Subscribe(context.Background(), subscribtionReqModel)
+
+	if err != nil {
+		t.Errorf("Expected success, got: %v", err)
 	}
 }
