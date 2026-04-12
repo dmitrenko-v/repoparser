@@ -33,8 +33,6 @@ func restHandlerWrapper(handler restHandler) http.HandlerFunc {
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
 			return
 		}
-
-		w.WriteHeader(http.StatusOK)
 	}
 }
 
