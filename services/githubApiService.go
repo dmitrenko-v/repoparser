@@ -29,7 +29,7 @@ func (service *githubApiService) GetLatestReleaseTag(ctx context.Context, repo s
 	}
 
 	if resp.StatusCode == http.StatusNotFound {
-		return "", domain.NewDomainError(domain.GithubRepoDoesNotExist, "This github repo does not exist")
+		return "", domain.NewDomainError(domain.GithubRepoDoesNotExistError, "This github repo does not exist")
 	} else if resp.StatusCode == http.StatusTooManyRequests {
 		// TODO: handle later
 		return "", nil
@@ -41,9 +41,6 @@ func (service *githubApiService) GetLatestReleaseTag(ctx context.Context, repo s
 
 		return "", fmt.Errorf("unexpected error response from github api: %s", dump)
 	}
-
-	dump, _ := httputil.DumpResponse(resp, true)
-	fmt.Printf("%s", dump)
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {

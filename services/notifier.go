@@ -33,8 +33,7 @@ func NewEmailNotifier(
 func (emailNotifier *emailNotifier) SendNotificaiton(recepient string, notification string) error {
 	smtpAuth := smtp.PlainAuth("", emailNotifier.senderEmail, emailNotifier.smtpPassword, emailNotifier.smtpHost)
 	to := []string{recepient}
-	const subject = "Confirm your subscribtion to github repo updates\n"
-	message := fmt.Appendf(nil, "%s\n%s", subject, notification)
+	message := fmt.Appendf(nil, "%s\n%s", "", notification)
 
 	smtpServerAddr := fmt.Sprintf("%s:%s", emailNotifier.smtpHost, emailNotifier.smtpPort)
 	err := smtp.SendMail(smtpServerAddr, smtpAuth, emailNotifier.senderEmail, to, message)

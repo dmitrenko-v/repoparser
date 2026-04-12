@@ -4,7 +4,8 @@ type ErrorType int
 
 const (
 	SubscribtionExistsError ErrorType = iota
-	GithubRepoDoesNotExist
+	GithubRepoDoesNotExistError
+	TokenNotFoundError
 )
 
 type DomainError struct {

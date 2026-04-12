@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -40,9 +41,35 @@ func main() {
 
 	githubApiService := services.NewGithubApiService()
 	subscriptionService := services.NewSubscriptionService(subscriptionRepo, githubRepoRepo, githubApiService, emailNotitifer)
+	updateCheckingService := services.NewRepoUpdateCheckingService(subscriptionRepo, emailNotitifer, githubApiService)
+
+	updateCheckTicker := time.NewTicker(10 * time.Second)
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				err, ok := r.(error)
+				if !ok {
+					err = fmt.Errorf("panic: %v", r)
+				}
+
+				log.Printf("panic occured in update sending worker: %v", err)
+			}
+		}()
+
+		for range updateCheckTicker.C {
+			err := updateCheckingService.SendUpdates(context.Background())
+			if err != nil {
+				log.Printf("error occured in update sending worker: %v", err)
+			}
+		}
+	}()
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /subscribe", transport.MakeSubscriptionHttpHandler(subscriptionService))
+	mux.HandleFunc("POST /subscribe", transport.MakeSubscriptionRestHandler(subscriptionService))
+	mux.HandleFunc("GET /confirm/", transport.MakeConfirmSubscriptionRestHandler(subscriptionService))
+	mux.HandleFunc("GET /unsubscribe/", transport.MakeUnsubscribeRestHandler(subscriptionService))
+	mux.HandleFunc("GET /subscriptions", transport.MakeGetSubscriptionsHandler(subscriptionService))
 
 	httpServer := &http.Server{
 		Addr:              ":8080",

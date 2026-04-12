@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"math/rand"
 	"repoparser/data"
 	"repoparser/domain"
@@ -9,6 +10,9 @@ import (
 
 type SubscriptionService interface {
 	Subscribe(ctx context.Context, subscriptionRequestModel *domain.SubscriptionRequestModel) error
+	ConfirmSubscription(ctx context.Context, token string) error
+	Unsubscribe(ctx context.Context, token string) error
+	GetSubscriptions(ctx context.Context, email string) (subscriptions []*domain.SubscriptionModel, err error)
 }
 
 type subscriptionService struct {
@@ -61,7 +65,47 @@ func (service *subscriptionService) Subscribe(ctx context.Context, subscriptionR
 		return err
 	}
 
+	notificationMessage := fmt.Sprintf("Here is your subscription to repo %s confirmation token: %s.\nYou can confirm it using /confirm/{token} endpoint", subscriptionRequestModel.Repo, confirmationToken)
+	err = service.subscriptionVerificationNotifier.SendNotificaiton(subscriptionRequestModel.Email, notificationMessage)
+
+	if err != nil {
+		// we need to remove subscribtion if email is not sent(user cannot confirm it)
+		removeSubErr := service.subscriptionRepo.RemoveSubscription(ctx, confirmationToken)
+		if removeSubErr != nil {
+			return fmt.Errorf("error removing subscribtion: %w", removeSubErr)
+		}
+
+		return fmt.Errorf("error sending verification email")
+	}
+
 	return nil
+}
+
+func (service *subscriptionService) ConfirmSubscription(ctx context.Context, token string) error {
+	err := service.subscriptionRepo.ConfirmSubscription(ctx, token)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (service *subscriptionService) Unsubscribe(ctx context.Context, token string) error {
+	err := service.subscriptionRepo.RemoveSubscription(ctx, token)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (service *subscriptionService) GetSubscriptions(ctx context.Context, email string) (subscriptions []*domain.SubscriptionModel, err error) {
+	subscriptions, err = service.subscriptionRepo.GetSubscriptions(ctx, email)
+	if err != nil {
+		return nil, err
+	}
+
+	return subscriptions, nil
 }
 
 func generateConfirmationToken() string {
