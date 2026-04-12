@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -8,6 +9,7 @@ import (
 	"repoparser/domain"
 	"repoparser/services"
 	"strings"
+	"time"
 )
 
 type subscribeRequestBody struct {
@@ -29,7 +31,10 @@ func restHandlerWrapper(handler restHandler) http.HandlerFunc {
 
 			log.Println("Unexpected error: ", err.Error())
 			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			return
 		}
+
+		w.WriteHeader(http.StatusOK)
 	}
 }
 
@@ -54,8 +59,10 @@ func MakeSubscriptionRestHandler(subscriptionService services.SubscriptionServic
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return nil
 		}
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
 
-		err = subscriptionService.Subscribe(r.Context(), &subscriptionReqModel)
+		err = subscriptionService.Subscribe(ctx, &subscriptionReqModel)
 
 		if err != nil {
 			return err
@@ -74,7 +81,10 @@ func MakeConfirmSubscriptionRestHandler(subscriptionService services.Subscriptio
 			return nil
 		}
 
-		err := subscriptionService.ConfirmSubscription(r.Context(), token)
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+
+		err := subscriptionService.ConfirmSubscription(ctx, token)
 
 		if err != nil {
 			return err
@@ -93,7 +103,10 @@ func MakeUnsubscribeRestHandler(subscriptionService services.SubscriptionService
 			return nil
 		}
 
-		err := subscriptionService.Unsubscribe(r.Context(), token)
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+
+		err := subscriptionService.Unsubscribe(ctx, token)
 
 		if err != nil {
 			return err
